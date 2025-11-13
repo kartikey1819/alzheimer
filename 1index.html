@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Assessment</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #333 0%, #666 100%);
+            margin: 0;
+            padding: 0;
+            color: #fff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: #222;
+            border-radius: 12px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            margin: 20px;
+            overflow: hidden;
+        }
+        .progress {
+            width: 100%;
+            background: #555;
+            height: 24px;
+            border-radius: 12px 12px 0 0;
+            position: relative;
+        }
+        .progress-bar {
+            height: 100%;
+            background: #fff;
+            width: 0%;
+            border-radius: 12px;
+            transition: width 0.3s ease;
+            box-shadow: 0 0 10px rgba(255, 255, 255, 0.5);
+        }
+        .step {
+            display: none;
+            padding: 30px;
+            background: #222;
+            margin: 0;
+            border-radius: 0 0 12px 12px;
+        }
+        .active {
+            display: block;
+        }
+        h2 {
+            color: #fff;
+            margin-bottom: 20px;
+            font-size: 24px;
+            text-align: center;
+        }
+        p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+            color: #ccc;
+        }
+        input[type="file"] {
+            margin: 15px 0;
+            padding: 10px;
+            border: 2px dashed #666;
+            border-radius: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            transition: border-color 0.3s;
+            background: #333;
+            color: #fff;
+        }
+        input[type="file"]:hover {
+            border-color: #fff;
+        }
+        input[type="text"] {
+            margin: 10px 0;
+            padding: 10px;
+            border: 1px solid #666;
+            border-radius: 8px;
+            width: 100%;
+            box-sizing: border-box;
+            font-size: 16px;
+            background: #333;
+            color: #fff;
+        }
+        button {
+            background: #666;
+            color: #fff;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 5px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+        }
+        button:hover {
+            background: #888;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
+        }
+        button:disabled {
+            background: #444;
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+        .nav-buttons {
+            display: flex;
+            justify-content: space-between;
+            padding: 20px 30px;
+            background: #333;
+            border-top: 1px solid #666;
+        }
+        video, canvas {
+            width: 100%;
+            max-width: 400px;
+            border: 2px solid #666;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        audio {
+            width: 100%;
+            margin: 10px 0;
+        }
+        #questions {
+            background: #333;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #fff;
+        }
+        .recall-section {
+            margin-top: 20px;
+            background: #444;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #aaa;
+        }
+        .timer {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff4500;
+            text-align: center;
+            margin: 10px 0;
+        }
+        .result {
+            background: #333;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #28a745;
+            margin-top: 20px;
+            color: #fff;
+        }
+        .error {
+            background: #333;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 5px solid #dc3545;
+            margin-top: 20px;
+            color: #fff;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="progress">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
+        <div id="step1" class="step active">
+            <h2>Step 1: MRI Analysis (Optional)</h2>
+            <p>Upload an MRI scan for hippocampal volume analysis. This step is optional and helps in assessing brain health.</p>
+            <input type="file" id="mriFile" accept="image/*,.nii,.dcm">
+            <button onclick="processMRI()">Analyze MRI</button>
+            <div id="mriResult" class="result" style="display: none;"></div>
+        </div>
+        <div id="step2" class="step">
+            <h2>Step 2: Speech Analysis</h2>
+            <p>Please read the following passage aloud: "The quick brown fox jumps over the lazy dog."</p>
+            <button onclick="startRecording()">Start Recording</button>
+            <button onclick="stopRecording()" disabled>Stop</button>
+            <audio id="audioPlayback" controls style="display: none;"></audio>
+            <button onclick="analyzeSpeech()" style="display: none;">Analyze Speech</button>
+            <div id="speechResult" class="result" style="display: none;"></div>
+        </div>
+        <div id="step3" class="step">
+            <h2>Step 3: Cognitive Test</h2>
+            <p>Answer the following questions to assess your cognitive abilities.</p>
+            <div id="questions">
+                <p><strong>1.</strong> Remember these 5 words in order: <span id="wordList"></span></p>
+            </div>
+            <div class="timer" id="timer">Time remaining: 10 seconds</div>
+            <div class="recall-section">
+                <p><strong>After the timer expires, recall the words in the exact order:</strong></p>
+                <input type="text" id="word1" placeholder="Word 1">
+                <input type="text" id="word2" placeholder="Word 2">
+                <input type="text" id="word3" placeholder="Word 3">
+                <input type="text" id="word4" placeholder="Word 4">
+                <input type="text" id="word5" placeholder="Word 5">
+            </div>
+            <button onclick="submitCognitive()">Submit Answers</button>
+            <div id="cognitiveResult" class="result" style="display: none;"></div>
+        </div>
+        <div id="step4" class="step">
+            <h2>Step 4: Walking and Face Detection</h2>
+            <p>Walk in place and show facial expressions in response to happy/sad images displayed on the screen.</p>
+            <video id="video" autoplay style="display: none;"></video>
+            <canvas id="canvas" style="display: none;"></canvas>
+            <button onclick="startVideo()">Start Camera</button>
+            <button onclick="captureFrame()" style="display: none;">Capture Frame</button>
+            <button onclick="analyzeWalkingFace()" style="display: none;">Analyze</button>
+            <div id="walkingFaceResult" class="result" style="display: none;"></div>
+        </div>
+        <div class="nav-buttons">
+            <button onclick="prevStep()" id="prevBtn">Previous</button>
+            <button onclick="nextStep()" id="nextBtn">Next</button>
+        </div>
+    </div>
+    <script>
+        let currentStep = 1;
+        const totalSteps = 4;
+        let mediaRecorder;
+        let recordedChunks = [];
+        let stream;
+        let timerInterval;
+        let timeLeft = 10;
+        let selectedWords = [];
+
+        const wordLists = [
+            ['Apple', 'Book', 'Chair', 'Dog', 'Tree'],
+            ['Sun', 'Moon', 'Star', 'Cloud', 'Rain'],
+            ['Car', 'Bike', 'Bus', 'Train', 'Plane'],
+            ['Red', 'Blue', 'Green', 'Yellow', 'Purple'],
+            ['Cat', 'Dog', 'Bird', 'Fish', 'Horse'],
+            ['House', 'Door', 'Window', 'Roof', 'Floor'],
+            ['Pen', 'Paper', 'Book', 'Pencil', 'Eraser'],
+            ['Water', 'Fire', 'Earth', 'Air', 'Wind'],
+            ['Time', 'Space', 'Light', 'Sound', 'Energy'],
+            ['Love', 'Hate', 'Joy', 'Sadness', 'Fear'],
+            ['Mountain', 'River', 'Lake', 'Forest', 'Desert']
+        ];
+
+        function updateProgress() {
+            document.getElementById('progressBar').style.width = (currentStep / totalSteps) * 100 + '%';
+        }
+
+        function nextStep() {
+            if (currentStep < totalSteps) {
+                document.getElementById('step' + currentStep).classList.remove('active');
+                currentStep++;
+                document.getElementById('step' + currentStep).classList.add('active');
+                updateProgress();
+                updateNavButtons();
+                if (currentStep === 3) {
+                    loadWords();
+                    startTimer();
+                }
+            }
+        }
+
+        function prevStep() {
+            if (currentStep > 1) {
+                document.getElementById('step' + currentStep).classList.remove('active');
+                currentStep--;
+                document.getElementById('step' + currentStep).classList.add('active');
+                updateProgress();
+                updateNavButtons();
+                if (currentStep !== 3) {
+                    clearInterval(timerInterval);
+                    timeLeft = 10;
+                    document.getElementById('timer').innerText = 'Time remaining: 10 seconds';
+                    document.getElementById('questions').style.display = 'block';
+                }
+            }
+        }
+
+        function updateNavButtons() {
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            prevBtn.disabled = currentStep === 1;
+            nextBtn.disabled = currentStep === totalSteps;
+        }
+
+        function loadWords() {
+            const randomIndex = Math.floor(Math.random() * wordLists.length);
+            selectedWords = wordLists[randomIndex];
+            document.getElementById('wordList').innerText = selectedWords.join(', ');
+        }
+
+        function startTimer() {
+            timeLeft = 10;
+            document.getElementById('timer').innerText = 'Time remaining: ' + timeLeft + ' seconds';
+            timerInterval = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timer').innerText = 'Time remaining: ' + timeLeft + ' seconds';
+                if (timeLeft <= 0) {
+                    clearInterval(timerInterval);
+                    document.getElementById('questions').style.display = 'none';
+                    document.getElementById('timer').innerText = 'Time is up! Recall the words in the exact order now.';
+                }
+            }, 1000);
+        }
+
+        // MRI Module
+        function processMRI() {
+            const file = document.getElementById('mriFile').files[0];
+            const resultDiv = document.getElementById('mriResult');
+            if (file) {
+                // Simulate AI processing (integrate with your 3D ResNet model)
+                resultDiv.innerText = 'Hippocampal Volume: 3.2 cm³ (15% atrophy detected)';
+                resultDiv.style.display = 'block';
+            } else {
+                resultDiv.innerText = 'Please select a file first.';
+                resultDiv.className = 'error';
+                resultDiv.style.display = 'block';
+            }
+        }
+
+        // Speech Module
+        function startRecording() {
+            navigator.mediaDevices.getUserMedia({ audio: true }).then(s => {
+                stream = s;
+                mediaRecorder = new MediaRecorder(stream);
+                mediaRecorder.ondataavailable = e => recordedChunks.push(e.data);
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(recordedChunks, { type: 'audio/webm' });
+                    document.getElementById('audioPlayback').src = URL.createObjectURL(blob);
+                    document.getElementById('audioPlayback').style.display = 'block';
+                    document.getElementById('analyzeSpeech').style.display = 'inline-block';
+                };
+                mediaRecorder.start();
+                document.querySelector('#step2 button:nth-child(2)').disabled = false;
+            }).catch(err => alert('Microphone access denied.'));
+        }
+
+        function stopRecording() {
+            if (mediaRecorder) {
+                mediaRecorder.stop();
+                stream.getTracks().forEach(track => track.stop());
+                document.querySelector('#step2 button:nth-child(2)').disabled = true;
+            }
+        }
+
+        function analyzeSpeech() {
+            // Simulate AI analysis (integrate with LSTM model)
+            const resultDiv = document.getElementById('speechResult');
+            resultDiv.innerText = 'Speech Score: 65/100 (25% slower rate detected)';
+            resultDiv.style.display = 'block';
+        }
+
+        // Cognitive Test Module
+        function submitCognitive() {
+            clearInterval(timerInterval);
+            let recalled = 0;
+            for (let i = 1; i <= 5; i++) {
+                const input = document.getElementById('word' + i).value.toLowerCase().trim();
+                if (input === selectedWords[i-1].toLowerCase()) {
+                    recalled++;
+                }
+            }
+            const score = Math.round((recalled / 5) * 100);
+            const resultDiv = document.getElementById('cognitiveResult');
+            resultDiv.innerText = `Cognitive Score: ${score}/100 (Correct order recall: ${recalled}/5)`;
+            resultDiv.style.display = 'block';
+            // Show the words again after submitting
+            document.getElementById('questions').style.display = 'block';
+        }
+
+        // Walking and Face Detection Module
+        function startVideo() {
+            navigator.mediaDevices.getUserMedia({ video: true }).then(s => {
+                stream = s;
+                document.getElementById('video').srcObject = stream;
+                document.getElementById('video').style.display = 'block';
+                document.getElementById('captureFrame').style.display = 'inline-block';
+            }).catch(err => alert('Camera access denied.'));
+        }
+
+        function captureFrame() {
+            const canvas = document.getElementById('canvas');
+            const video = document.getElementById('video');
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+            canvas.getContext('2d').drawImage(video, 0, 0);
+            canvas.style.display = 'block';
+            document.getElementById('analyzeWalkingFace').style.display = 'inline-block';
+        }
+
+        function analyzeWalkingFace() {
+            // Simulate AI analysis (integrate with MobileNet for face/walking detection)
+            const resultDiv = document.getElementById('walkingFaceResult');
+            resultDiv.innerText = 'Facial Score: 72/100 (Mild flatness detected); Walking: Stable';
+            resultDiv.style.display = 'block';
+        }
+
+        // Initialize
+        updateProgress();
+        updateNavButtons();
+    </script>
+</body>
+</html>
